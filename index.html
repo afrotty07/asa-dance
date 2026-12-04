@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>あさダンス｜朝いちばんの楽しいアプリ</title>
+<meta name="description" content="朝いちばんに60秒だけ踊る、楽しい目覚ましダンスアプリ。ビートに合わせて動きカードが変わります。">
+<style>
+  :root{
+    --ink:#33302a; --paper:#fff7e8; --card:#fffdf8; --accent:#e2603c; --accent2:#2e7fa8;
+    --line:#f0dfc2; --muted:#8a7f6a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--paper);color:var(--ink);text-align:center}
+  header{padding:26px 16px 4px}
+  header h1{font-size:28px;margin:0;letter-spacing:.05em}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:560px;margin:0 auto;padding:12px 16px 36px}
+  .stage{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px 14px 18px;box-shadow:0 2px 10px rgba(160,110,40,.08)}
+  .dancer{font-size:84px;line-height:1.15;display:inline-block;min-height:104px}
+  @keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+  @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+  @keyframes sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+  @keyframes stretch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.12,1.22)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .a-jump{animation:jump .5s infinite}
+  .a-spin{animation:spin .9s infinite linear}
+  .a-sway{animation:sway .6s infinite ease-in-out}
+  .a-stretch{animation:stretch .8s infinite ease-in-out}
+  .a-shake{animation:shake .3s infinite}
+  .move{font-size:24px;font-weight:700;margin:8px 0 2px;min-height:34px}
+  .sub{color:var(--muted);font-size:13px;min-height:18px}
+  .barwrap{background:#f3e7cd;border-radius:999px;height:12px;margin:16px 6px 6px;overflow:hidden}
+  .bar{background:linear-gradient(90deg,var(--accent),#f2a03d);height:100%;width:0%}
+  .count{font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  button{cursor:pointer;border-radius:999px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font-size:16px;padding:11px 26px;font-weight:700}
+  button.primary{background:var(--accent);color:#fff}
+  button.ghost{border-color:#d8c9a8;color:var(--muted);font-weight:400;font-size:13px;padding:8px 16px}
+  button:disabled{opacity:.4;cursor:default}
+  .result{display:none;background:var(--card);border:1.5px solid var(--accent2);border-radius:20px;padding:20px 16px;margin-top:16px}
+  .result h2{margin:0 0 6px;font-size:20px}
+  .result .lucky{font-size:17px;color:var(--accent2);font-weight:700;margin:8px 0}
+  footer{color:var(--muted);font-size:12px;padding:0 16px 26px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌅 あさダンス</h1>
+  <p>朝いちばんに、60秒だけ踊って目を覚まそう</p>
+</header>
+<main>
+  <section class="stage">
+    <div class="dancer a-sway" id="dancer">🐱</div>
+    <div class="move" id="moveText">準備はいい？</div>
+    <div class="sub" id="subText">スタートを押すと、ビートに合わせて動きが変わるよ</div>
+    <div class="barwrap"><div class="bar" id="bar"></div></div>
+    <div class="count" id="countText">60秒チャレンジ</div>
+    <div class="row">
+      <button class="primary" id="startBtn">▶ スタート</button>
+      <button class="ghost" id="muteBtn">🔊 音あり</button>
+    </div>
+  </section>
+
+  <section class="result" id="result">
+    <h2>🎉 おつかれさま！</h2>
+    <div id="doneText"></div>
+    <div class="lucky" id="luckyText"></div>
+    <div class="row">
+      <button class="primary" id="againBtn">もう一回踊る</button>
+    </div>
+  </section>
+</main>
+<footer>
+  音が出ます。周りに気をつけて、無理のない範囲でどうぞ。<br>
+  あさダンス — 朝の60秒で、1日をちょっと楽しく。
+</footer>
+
+<script>
+const MOVES = [
+  {t:"右手をぐるぐる回す", a:"a-spin", e:"🙋"},
+  {t:"左手をぐるぐる回す", a:"a-spin", e:"🙆"},
+  {t:"その場でジャンプ！", a:"a-jump", e:"🐰"},
+  {t:"横ステップ 左・右", a:"a-shake", e:"🦀"},
+  {t:"肩をゆらゆら", a:"a-sway", e:"💃"},
+  {t:"腰をひねってツイスト", a:"a-sway", e:"🕺"},
+  {t:"ビートに合わせて手をたたく", a:"a-jump", e:"👏"},
+  {t:"元気に足踏み", a:"a-shake", e:"🥁"},
+  {t:"大きく伸びて背伸び", a:"a-stretch", e:"🌱"},
+  {t:"くるっと一回転", a:"a-spin", e:"🌀"},
+  {t:"猫みたいにのびのび", a:"a-stretch", e:"🐱"},
+  {t:"ペンギン歩きで前後", a:"a-sway", e:"🐧"},
+  {t:"エアボクシング パンチ！", a:"a-shake", e:"🥊"},
+  {t:"波乗りバランス 片足立ち", a:"a-sway", e:"🏄"},
+  {t:"スキップ気分で弾む", a:"a-jump", e:"🎈"},
+  {t:"両手を上げて万歳", a:"a-stretch", e:"🙌"}
+];
+const LUCKY = [
+  "今日のラッキーアクション：最初に会った人に先に挨拶する",
+  "今日のラッキーアクション：いちばん古いメモを1つ消す",
+  "今日のラッキーアクション：温かい飲み物をゆっくり飲む",
+  "今日のラッキーアクション：空を見上げて深呼吸を3回",
+  "今日のラッキーアクション：机の上の1か所だけ片づける",
+  "今日のラッキーアクション：好きな曲を1曲フルで聞く",
+  "今日のラッキーアクション：今日の『じっくり見たいもの』を1つ決める"
+];
+const BPM = 112;
+const BEAT_MS = 60000 / BPM;
+const SESSION_SEC = 60;
+const BEATS_PER_MOVE = 4;
+
+let audioCtx = null, muted = false, running = false, timers = [];
+
+function beep(freq, dur, type, gainVal, when){
+  if(muted || !audioCtx) return;
+  const t = audioCtx.currentTime + when;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(gainVal, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur);
+}
+function kick(strong){
+  beep(strong ? 150 : 220, 0.12, "sine", strong ? 0.5 : 0.25, 0);
+  beep(1200, 0.03, "square", 0.05, 0);
+}
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+function start(){
+  if(running) return;
+  running = true;
+  document.getElementById("result").style.display = "none";
+  document.getElementById("startBtn").disabled = true;
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+
+  const moveEl = document.getElementById("moveText");
+  const subEl = document.getElementById("subText");
+  const dancer = document.getElementById("dancer");
+  const bar = document.getElementById("bar");
+  const countEl = document.getElementById("countText");
+
+  let count = 3;
+  moveEl.textContent = count;
+  subEl.textContent = "カウントダウン…";
+  dancer.textContent = "🐱"; dancer.className = "dancer a-jump";
+  const cd = setInterval(() => {
+    count--;
+    if(count > 0){ moveEl.textContent = count; beep(660, 0.08, "sine", 0.2, 0); }
+    else { clearInterval(cd); runSession(); }
+  }, 700);
+  timers.push(cd);
+
+  function runSession(){
+    const totalBeats = Math.floor(SESSION_SEC * BPM / 60);
+    let beat = 0, moveCount = 0, lastIdx = -1;
+    const started = Date.now();
+    const iv = setInterval(() => {
+      kick(beat % BEATS_PER_MOVE === 0);
+      if(beat % BEATS_PER_MOVE === 0){
+        let idx; do { idx = Math.floor(Math.random()*MOVES.length); } while(idx === lastIdx);
+        lastIdx = idx; moveCount++;
+        const m = MOVES[idx];
+        moveEl.textContent = m.t;
+        dancer.textContent = m.e;
+        dancer.className = "dancer " + m.a;
+        subEl.textContent = "その" + moveCount + " ・ ビートに合わせて動こう";
+      }
+      beat++;
+      const elapsed = (Date.now() - started) / 1000;
+      bar.style.width = Math.min(100, elapsed / SESSION_SEC * 100) + "%";
+      countEl.textContent = "あと " + Math.max(0, Math.ceil(SESSION_SEC - elapsed)) + " 秒";
+      if(elapsed >= SESSION_SEC){
+        clearInterval(iv);
+        finish(moveCount);
+      }
+    }, BEAT_MS);
+    timers.push(iv);
+  }
+}
+
+function finish(moveCount){
+  running = false;
+  clearTimers();
+  const moveEl = document.getElementById("moveText");
+  const subEl = document.getElementById("subText");
+  const dancer = document.getElementById("dancer");
+  moveEl.textContent = "フィニッシュ！";
+  subEl.textContent = "深呼吸して、水を一杯どうぞ";
+  dancer.textContent = "😸"; dancer.className = "dancer a-stretch";
+  document.getElementById("bar").style.width = "100%";
+  document.getElementById("countText").textContent = "60秒チャレンジ完了";
+  document.getElementById("startBtn").disabled = false;
+  beep(523, 0.15, "sine", 0.25, 0); beep(659, 0.15, "sine", 0.25, 0.15); beep(784, 0.3, "sine", 0.25, 0.3);
+  document.getElementById("doneText").textContent = "今日は " + moveCount + " つの動きを踊りました。体も頭も起きたはず。";
+  document.getElementById("luckyText").textContent = LUCKY[Math.floor(Math.random()*LUCKY.length)];
+  const r = document.getElementById("result");
+  r.style.display = "block";
+  r.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.getElementById("startBtn").addEventListener("click", start);
+document.getElementById("againBtn").addEventListener("click", start);
+document.getElementById("muteBtn").addEventListener("click", function(){
+  muted = !muted;
+  this.textContent = muted ? "🔇 音なし" : "🔊 音あり";
+});
+</script>
+</body>
+</html>
